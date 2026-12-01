@@ -32,11 +32,13 @@
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; padding-bottom: 48px; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--pine); }
   .wrap { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 
-  header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--pine); color: var(--pine-ink); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  header { background: var(--pine); color: var(--pine-ink); }
+  .controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--pine); color: var(--pine-ink); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .controls .wrap { padding-block: 8px; display: grid; gap: 6px; }
   header .wrap { padding-block: 12px 10px; display: grid; gap: 8px; }
   h1 { font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1.05; margin: 0; letter-spacing: .3px; text-wrap: balance; }
   .sub { font-size: .85rem; opacity: .85; margin: 0; }
@@ -109,10 +111,41 @@
   .audio { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
   .audio .btn { flex: 1 1 100%; }
   @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .25s ease-out; } @keyframes up { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } } }
+
+  .toolbar { display: flex; gap: 6px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; overflow: hidden; flex: 0 0 auto; }
+  .seg button { font: 700 .85rem var(--body); padding: 6px 12px; background: transparent; color: var(--pine-ink); border: 0; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); }
+  .now { margin-left: auto; font: 700 .85rem var(--body); padding: 6px 12px; border-radius: 999px; border: 0; background: var(--pine-ink); color: var(--pine); cursor: pointer; }
+  :root[data-theme="dark"] .now { background: var(--sign); color: var(--sign-ink); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .now { background: var(--sign); color: var(--sign-ink); } }
+
+  .deck { position: relative; touch-action: pan-y; }
+  .deck .card { min-height: 60vh; align-content: start; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .slide { will-change: transform; }
+  @media (prefers-reduced-motion: no-preference) {
+    .slide.in-next { animation: inNext .22s ease-out; } .slide.in-prev { animation: inPrev .22s ease-out; }
+    @keyframes inNext { from { transform: translateX(36px); opacity: .3; } to { transform: none; opacity: 1; } }
+    @keyframes inPrev { from { transform: translateX(-36px); opacity: .3; } to { transform: none; opacity: 1; } }
+  }
+  .when { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; color: var(--muted); font-weight: 600; }
+  .desc { white-space: pre-line; font-size: .98rem; line-height: 1.6; border-top: 1px solid var(--line); padding-top: 10px; }
+  .progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--sign); width: 0; transition: width .2s; }
+  .hint { font-size: .8rem; color: var(--muted); text-align: center; margin: 0; }
+
+  .navbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0,0,0,.08); }
+  .navbar .wrap { padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .navbtn { font: 700 1rem var(--body); padding: 12px 10px; border-radius: 8px; border: 1px solid var(--pine); background: var(--surface); color: var(--ink); cursor: pointer; min-width: 0; }
+  .navbtn.next { background: var(--pine); color: var(--pine-ink); }
+  .navbtn:disabled { opacity: .35; cursor: default; }
+  .counter { text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; font-size: .92rem; line-height: 1.2; }
+  .counter small { display: block; font-weight: 600; color: var(--muted); font-size: .75rem; }
+  .listcard { cursor: pointer; }
 </style>
 
 <header>
-  <div class="wrap">
+  <div class="wrap" style="padding-block:12px 10px;display:grid;gap:8px">
     <h1>Παραλαβή του Opel Mokka</h1>
     <p class="sub">Παρασκευή 11 ως Πέμπτη 17 Δεκεμβρίου 2026 · δύο άτομα</p>
     <div class="route" aria-label="Διαδρομή">
@@ -127,6 +160,18 @@
       <span class="stop">Αγκώνα</span><span class="arrow">›</span>
       <span class="stop">Ηγουμενίτσα<small>Ελλάδα</small></span><span class="arrow">›</span>
       <span class="stop">Γιαννιτσά</span>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Προβολή">
+        <button id="vCards" aria-pressed="true">Κάρτες</button>
+        <button id="vList" aria-pressed="false">Λίστα</button>
+      </div>
+      <button class="now" id="nowBtn">Τώρα</button>
     </div>
     <div class="chips" id="dayChips">
       <button class="chip" id="d0" data-day="0" aria-pressed="true">Όλες</button>
@@ -149,9 +194,16 @@
       <button class="chip" id="c-move" data-cat="Μεταφορές" aria-pressed="false">Μεταφορές</button>
     </div>
   </div>
-</header>
+</div>
 
 <main class="wrap">
+  <div id="deckView">
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+    <div class="deck" id="deck" aria-live="polite"><p class="empty">Φόρτωση προγράμματος…</p></div>
+    <p class="hint">Σύρε την κάρτα αριστερά ή δεξιά, ή πάτα «Επόμενη».</p>
+  </div>
+  <div id="listView" hidden></div>
+  <h2 class="name" style="margin-top:8px">Περισσότερα</h2>
   <details class="panel" id="moneyPanel">
     <summary>Πληρωμές <span class="meta" id="moneyMeta"></span></summary>
     <div class="panel-body">
@@ -187,7 +239,6 @@
     <div class="panel-body" id="checklist"></div>
   </details>
 
-  <div id="content"><p class="empty">Φόρτωση προγράμματος…</p></div>
 </main>
 
 <footer class="wrap">
@@ -220,19 +271,13 @@
   </details>
 </footer>
 
-<div class="overlay" id="sheet" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-head">
-      <h3 id="sheetTitle"></h3>
-      <button class="close" id="closeBtn" aria-label="Κλείσιμο">×</button>
-    </div>
-    <div class="sheet-body" id="sheetBody"></div>
-    <div class="audio">
-      <button class="btn primary" id="speakBtn">Ακρόαση</button>
-      <button class="btn" id="stopBtn" hidden>Σταμάτημα</button>
-    </div>
+<nav class="navbar" id="navbar" aria-label="Πλοήγηση καρτών">
+  <div class="wrap">
+    <button class="navbtn" id="prevBtn">‹ Πίσω</button>
+    <div class="counter" id="counter">–</div>
+    <button class="navbtn next" id="nextBtn">Επόμενη ›</button>
   </div>
-</div>
+</nav>
 
 <script>
   const DAYS = {
@@ -266,8 +311,7 @@
   ];
   const STORE = "mokka-trip-checks";
 
-  let all = [], shown = [], day = 0, cat = "all", speakText = "";
-  const synth = window.speechSynthesis;
+  let all = [], shown = [], day = 0, cat = "all", pos = 0, view = "cards";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const eur = (n) => n.toLocaleString("el-GR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
@@ -310,83 +354,162 @@
     $("tollMeta").textContent = "≈ 96 € + πλοίο";
   }
 
+  // ---- Βοηθητικά για ημερομηνίες (ώρα Γερμανίας/Ιταλίας, την Πέμπτη ώρα Ελλάδας)
+  function stamp(i) {
+    const d = Math.min(...i.days);
+    const t = /^\d{1,2}:\d{2}$/.test(i.time || "") ? i.time.padStart(5, "0") : "00:00";
+    const off = d === 7 ? "+02:00" : "+01:00";
+    return Date.parse(`2026-12-${String(10 + d).padStart(2, "0")}T${t}:00${off}`);
+  }
+  const key = (i) => i.days.join("-") + "|" + i.name;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function recall(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
   // ---- Δεδομένα
   fetch("locations.json")
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { all = d; renderMoney(); render(); })
+    .then(d => {
+      all = d; renderMoney();
+      view = recall("mokka-view") === "list" ? "list" : "cards";
+      build();
+      const saved = recall("mokka-pos");
+      const at = saved ? shown.findIndex(i => key(i) === saved) : -1;
+      if (at >= 0) pos = at; else goNow(false);
+      show();
+    })
     .catch(() => {
-      $("content").innerHTML = '<p class="error">Δεν φορτώθηκε το <b>locations.json</b>. Αν άνοιξες το index.html με διπλό κλικ από τον υπολογιστή, ο browser δεν το επιτρέπει. Ανέβασε τα δύο αρχεία μαζί σε hosting, όπως GitHub Pages ή Netlify, ή άνοιξέ τα από τοπικό server.</p>';
+      $("deck").innerHTML = '<p class="error">Δεν φορτώθηκε το <b>locations.json</b>. Αν άνοιξες το index.html με διπλό κλικ από τον υπολογιστή, ο browser δεν το επιτρέπει. Άνοιξέ το από τη σελίδα στο Vercel ή στο GitHub Pages.</p>';
     });
 
   function press(groupId, btn) {
     document.querySelectorAll(`#${groupId} .chip`).forEach(b => b.setAttribute("aria-pressed", "false"));
     btn.setAttribute("aria-pressed", "true");
   }
-  $("dayChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; press("dayChips", b); day = Number(b.dataset.day); render(); });
-  $("catChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; press("catChips", b); cat = b.dataset.cat; render(); });
+  $("dayChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; press("dayChips", b); day = Number(b.dataset.day); build(); pos = 0; show(); });
+  $("catChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; press("catChips", b); cat = b.dataset.cat; build(); pos = 0; show(); });
 
-  function card(i, idx) {
+  function build() {
+    const list = all.filter(i => (day === 0 || (i.days.includes(day) && i.days.length === 1)) && (cat === "all" || i.category === cat));
+    const first = (i) => day || Math.min(...i.days);
+    list.sort((a, b) => ((b.days.length > 1) - (a.days.length > 1)) || (first(a) - first(b)) || tkey(a.time).localeCompare(tkey(b.time)));
+    shown = list;
+  }
+
+  function dayOf(i) { return day || Math.min(...i.days); }
+
+  function cardHtml(i, full) {
     const q = encodeURIComponent(i.mapQuery || i.name);
     const src = (i.sources || []).map(s => `<span class="src">${esc(s)}</span>`).join("");
-    return `<article class="card ${i.category === "Αυτοκίνητο" ? "car" : ""}">
+    const d = dayOf(i);
+    const when = i.days.length > 1 ? "Όλο το ταξίδι" : DAYS[d].label;
+    return `<article class="card ${i.category === "Αυτοκίνητο" ? "car" : ""} ${full ? "" : "listcard"}" ${full ? "" : `data-go="${shown.indexOf(i)}"`}>
+      ${full ? `<div class="when"><span>${esc(when)}</span><span>${esc(DAYS[d] && i.days.length === 1 ? DAYS[d].meta : "")}</span></div>` : ""}
       <div class="top"><span class="time">${esc(i.time)}</span>
         <div style="min-width:0"><div class="cat">${esc(i.category)}</div><h3 class="name">${esc(i.name)}</h3><div class="place">${esc(i.place)}</div></div></div>
       <div class="facts">${i.distance ? `<span class="fact">${esc(i.distance)}</span>` : ""}<span class="fact cost">${esc(i.cost)}</span>${src}</div>
       <div class="tip">${esc(i.tip)}</div>
+      ${full ? `<div class="desc">${esc(i.description || "")}</div>` : ""}
       <div class="actions">
-        <button class="btn primary" data-open="${idx}">Λεπτομέρειες</button>
+        ${full ? `<button class="btn primary" id="speakBtn">Ακρόαση</button><button class="btn" id="stopBtn" hidden>Σταμάτημα</button>` : `<button class="btn primary" data-go="${shown.indexOf(i)}">Άνοιγμα</button>`}
         <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">Χάρτης</a>
         ${i.book ? `<a class="btn book" href="${esc(i.book)}" target="_blank" rel="noopener">${i.category === "Αυτοκίνητο" ? "Αγγελία" : "Κράτηση"}</a>` : ""}
       </div></article>`;
   }
 
-  function render() {
-    if (!all.length) return;
-    const list = all.filter(i => (day === 0 || i.days.includes(day)) && (cat === "all" || i.category === cat));
-    if (!list.length) { $("content").innerHTML = '<p class="empty">Τίποτα σε αυτό το φίλτρο για αυτή τη μέρα.</p>'; shown = []; return; }
-    const first = (i) => day || Math.min(...i.days);
-    list.sort((a, b) => (isAllDays(b) - isAllDays(a)) || (first(a) - first(b)) || tkey(a.time).localeCompare(tkey(b.time)));
-    shown = list;
-    let html = "", last = null;
-    list.forEach((i, idx) => {
-      if (!isAllDays(i)) {
-        const d = first(i);
-        if (d !== last) { html += `<div class="day"><h2>${DAYS[d].label}</h2><span class="dmeta">${DAYS[d].meta}</span></div>`; last = d; }
-      }
-      html += card(i, idx);
-    });
-    $("content").innerHTML = `<div style="display:grid;gap:12px">${html}</div>`;
+  function show(dir) {
+    $("vCards").setAttribute("aria-pressed", view === "cards");
+    $("vList").setAttribute("aria-pressed", view === "list");
+    $("deckView").hidden = view !== "cards";
+    $("listView").hidden = view !== "list";
+    $("navbar").hidden = view !== "cards";
+    document.body.style.paddingBottom = view === "cards" ? "" : "48px";
+    if (!shown.length) {
+      $("deck").innerHTML = $("listView").innerHTML = '<p class="empty">Τίποτα σε αυτό το φίλτρο για αυτή τη μέρα.</p>';
+      $("counter").textContent = "0 / 0"; $("prevBtn").disabled = $("nextBtn").disabled = true; $("bar").style.width = "0";
+      return;
+    }
+    pos = Math.max(0, Math.min(pos, shown.length - 1));
+    if (view === "cards") {
+      stop();
+      const i = shown[pos];
+      $("deck").innerHTML = `<div class="slide ${dir ? "in-" + dir : ""}">${cardHtml(i, true)}</div>`;
+      $("speakBtn").addEventListener("click", () => speak(i));
+      $("stopBtn").addEventListener("click", stop);
+      const d = dayOf(i);
+      $("counter").innerHTML = `${pos + 1} / ${shown.length}<small>${i.days.length > 1 ? "Γενικά" : esc(DAYS[d].label.split(" ")[0] + " " + (10 + d) + "/12")} · ${esc(i.time)}</small>`;
+      $("prevBtn").disabled = pos === 0; $("nextBtn").disabled = pos === shown.length - 1;
+      $("bar").style.width = ((pos + 1) / shown.length * 100) + "%";
+      store("mokka-pos", key(i));
+    } else {
+      let html = "", last = null;
+      shown.forEach(i => {
+        if (i.days.length === 1) { const d = dayOf(i); if (d !== last) { html += `<div class="day"><h2>${DAYS[d].label}</h2><span class="dmeta">${DAYS[d].meta}</span></div>`; last = d; } }
+        html += cardHtml(i, false);
+      });
+      $("listView").innerHTML = `<div style="display:grid;gap:12px">${html}</div>`;
+    }
   }
 
-  // ---- Λεπτομέρειες και ακρόαση
-  $("content").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) openSheet(Number(b.dataset.open)); });
-  function openSheet(idx) {
-    const i = shown[idx]; if (!i) return;
-    $("sheetTitle").textContent = i.name;
-    $("sheetBody").textContent = i.description || i.tip;
-    speakText = (i.name + ". " + (i.description || i.tip)).replace(/\p{Extended_Pictographic}/gu, "").replace(/[➔›]/g, ", ").replace(/\s{2,}/g, " ");
-    stop();
-    $("sheet").hidden = false;
-    $("closeBtn").focus();
+  function go(n) {
+    const target = Math.max(0, Math.min(pos + n, shown.length - 1));
+    if (target === pos) return;
+    pos = target; show(n > 0 ? "next" : "prev");
+    const top = $("deckView").getBoundingClientRect().top + window.scrollY - $("deckView").offsetHeight * 0;
+    if (window.scrollY > top - 140) window.scrollTo({ top: Math.max(0, top - 140), behavior: "auto" });
   }
-  function closeSheet() { $("sheet").hidden = true; stop(); }
-  $("closeBtn").addEventListener("click", closeSheet);
-  $("sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+  $("prevBtn").addEventListener("click", () => go(-1));
+  $("nextBtn").addEventListener("click", () => go(1));
+  document.addEventListener("keydown", (e) => {
+    if (view !== "cards" || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+  });
 
+  // Σύρσιμο με το δάχτυλο
+  let sx = null, sy = null;
+  $("deck").addEventListener("pointerdown", (e) => { if (e.target.closest("a,button")) return; sx = e.clientX; sy = e.clientY; });
+  $("deck").addEventListener("pointerup", (e) => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  });
+  $("deck").addEventListener("pointercancel", () => { sx = null; });
+
+  // Προβολή
+  $("vCards").addEventListener("click", () => { view = "cards"; store("mokka-view", view); show(); });
+  $("vList").addEventListener("click", () => { view = "list"; store("mokka-view", view); show(); });
+  $("listView").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const c = e.target.closest("[data-go]"); if (!c) return;
+    pos = Number(c.dataset.go); view = "cards"; store("mokka-view", view); show(); window.scrollTo({ top: 0 });
+  });
+
+  // «Τώρα»: πηγαίνει στη στάση που αντιστοιχεί στην τρέχουσα ώρα του ταξιδιού
+  function goNow(render = true) {
+    if (day !== 0 || cat !== "all") { day = 0; cat = "all"; press("dayChips", $("d0")); press("catChips", $("c-all")); build(); }
+    const now = Date.now();
+    const timed = shown.map((i, k) => ({ k, t: i.days.length > 1 ? -Infinity : stamp(i) }));
+    let k = 0;
+    if (now >= timed[timed.length - 1].t) k = timed.length - 1;
+    else { const started = timed.filter(x => x.t <= now && x.t !== -Infinity); k = started.length ? started[started.length - 1].k : (timed.find(x => x.t !== -Infinity) || { k: 0 }).k; }
+    pos = k;
+    if (render) { view = "cards"; show(); window.scrollTo({ top: 0 }); }
+  }
+  $("nowBtn").addEventListener("click", () => goNow(true));
+
+  // ---- Ακρόαση
+  const synth = window.speechSynthesis;
   function greekVoice() { if (!synth) return null; const v = synth.getVoices(); return v.find(x => x.lang === "el-GR") || v.find(x => (x.lang || "").startsWith("el")) || null; }
-  function speak() {
-    if (!synth || !speakText) return;
+  function speak(i) {
+    if (!synth) return;
+    const text = (i.name + ". " + i.tip + " " + (i.description || "")).replace(/\p{Extended_Pictographic}/gu, "").replace(/[➔›]/g, ", ").replace(/\s{2,}/g, " ");
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(speakText);
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = "el-GR"; const v = greekVoice(); if (v) u.voice = v; u.rate = 0.95;
     u.onend = u.onerror = () => toggle(false);
     synth.speak(u); toggle(true);
   }
   function stop() { if (synth && (synth.speaking || synth.pending)) synth.cancel(); toggle(false); }
-  function toggle(on) { $("speakBtn").hidden = on; $("stopBtn").hidden = !on; }
-  $("speakBtn").addEventListener("click", speak);
-  $("stopBtn").addEventListener("click", stop);
+  function toggle(on) { const a = $("speakBtn"), b = $("stopBtn"); if (a) a.hidden = on; if (b) b.hidden = !on; }
 </script>
 
 </body>
